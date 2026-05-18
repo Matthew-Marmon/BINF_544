@@ -1,0 +1,89 @@
+---
+title: "R Notebook"
+output:
+  pdf_document: default
+  html_notebook: default
+  html_document:
+    df_print: paged
+---
+
+Place a copy of bmes.ahmet/bmes.r in the same folder as this rmd template file.
+To convert this Rmd file to a pdf, use the "Knit" dropdown menu in Rstudio and select "Knit to PDF". Knitting to pdf may crop some of the long code lines.
+
+
+```{r}
+source('bmes.r')
+
+###############################################################
+installpackageifmissing = function( package ) {
+if(length(package)==1 && grepl(',',package,fixed=T)){ package=csv(package); }
+if(length(package)>1){for(pack in package){ installpackageifmissing(pack); }; return(invisible(NULL)) }
+package = package[!(package %in% installed.packages()[,"Package"])]
+if(length(package)){ 
+  message(cat('Installing ',package,'...'))
+  install.packages(package,dependencies = TRUE,repos = "http://cran.us.r-project.org")
+}
+#lapply(package, require, character.only=T)
+}
+###############################################################
+installpackageifmissing_bioc = function( package ) {
+if(length(package)==1 && grepl(',',package,fixed=T)){ package=csv(package); }
+if(length(package)>1){for(pack in package){ installpackageifmissing_bioc(pack); }; return(invisible(NULL)) }
+installpackageifmissing('BiocManager')
+package = package[!(package %in% installed.packages()[,"Package"])]
+if(length(package)){ 
+ message(cat('Installing ',package,'...'))
+ BiocManager::install(package,ask=FALSE)
+}
+#lapply(package, require, character.only=T)
+}
+
+###############################################################
+installpackageifmissing_github = function( repo, package=NULL ) {
+  if(is.null(package)&&length(repo)==1 && grepl(',',repo,fixed=T)){ repo=csv(repo); }
+  if(is.null(package)&&length(repo)>1){for(r in repo){ installpackageifmissing_github(r); }; return(invisible(NULL)) }
+  
+ if(is.null(package)){ package=basename(repo); }
+ I=!(package %in% installed.packages()[,"Package"]);
+ package = package[I]
+ repo = repo[I]
+ if(length(repo)){
+   installpackageifmissing('devtools')
+   message(cat('Installing ',package,'...'))
+   for(i in 1:length(repo)){
+     devtools::install_github(repo[i],quiet=TRUE,dependencies=TRUE,upgrade_dependencies=TRUE)
+   }
+ }
+ #lapply(package, require, character.only=T)
+}
+
+###############################################################
+```
+
+```{r}
+
+VCFFILE = '/Users/matthewmarmon/Downloads/anemia.vcf'; #Change this to your own downloads folder.
+VCFFILE = downloadurl('https://wannovar.wglab.org/download/anemia.vcf',VCFFILE)
+
+installpackageifmissing(c("vcfR"))
+
+```
+
+Use the vcfR package to read the vcf file.
+Print out the information about the first SNV listed in the VCF file. (Print both “fixed” and “genotype” information.)
+
+```{r}
+library(vcfR)
+vcf <-read.vcfR( VCFFILE, verbose = FALSE )
+vcf_data <-as.data.frame(head(getFIX(vcf)))
+vcf_gt <- as.data.frame(vcf@gt)
+print(vcf_data[1,])
+print(vcf_gt[1,])
+
+```
+
+```{r}
+
+
+
+```
